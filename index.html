@@ -6,7 +6,8 @@
     <title>My Medicine Schedule</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
-    <meta name="description" content="Personal medicine schedule calendar. Works offline after installation.">
+    <meta name="description" content="Medicine schedule with automatic cloud sync and offline support.">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         :root {
@@ -27,7 +28,24 @@
             url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.09' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='14'/%3E%3Cpath d='M84 16 C94 20,98 32,92 42 C82 38,78 26,84 16 Z'/%3E%3Cpath d='M26 88 C36 82,46 88,44 100 C34 104,24 98,26 88 Z'/%3E%3Ccircle cx='88' cy='88' r='10'/%3E%3C/g%3E%3C/svg%3E");
             background-attachment:fixed;
         }
-.dashboard {
+
+        /* Login */
+        #loginPanel {
+            width:100%;max-width:400px;margin:10vh auto;background:#111827;padding:30px;
+            border-radius:18px;border:1px solid var(--border-subtle);text-align:center;color:#f1f5f9;
+        }
+        #loginPanel input {
+            width:100%;padding:14px;margin:8px 0;background:#0f172a;color:white;
+            border:1px solid #475569;border-radius:8px;font:inherit;
+        }
+        #loginPanel button {
+            width:100%;padding:14px;margin-top:12px;background:#3b82f6;color:white;
+            border:0;border-radius:8px;font-weight:bold;cursor:pointer;font:inherit;
+        }
+        #loginError {color:#f87171;font-size:13px;min-height:18px}
+        body:not(.authenticated) > *:not(#loginPanel) {display:none!important}
+
+        .dashboard {
             background:rgba(17,24,39,.86);backdrop-filter:blur(12px);padding:30px;border-radius:20px;
             box-shadow:0 12px 28px -6px rgba(0,0,0,.45);margin-bottom:30px;text-align:center;
             width:100%;max-width:800px;border:1px solid var(--border-subtle);
@@ -163,7 +181,19 @@
     </style>
 </head>
 <body>
-<div class="dashboard">
+
+    <div id="loginPanel">
+        <h2>My Medicine Schedule</h2>
+        <p style="color:#94a3b8">Please sign in to continue</p>
+        <form id="loginForm">
+            <input id="loginUsername" type="text" placeholder="Username" value="pol02" autocomplete="username" required>
+            <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+            <button id="loginButton" type="submit">Sign In</button>
+        </form>
+        <p id="loginError"></p>
+    </div>
+
+    <div class="dashboard">
         <h2>My Medicine Schedule</h2>
         <div id="todayStatus" class="status-box">Calculating...</div>
         <div class="status-sub">Day <span id="cycleDay"></span> of the <span id="totalCycleText"></span>-day cycle</div>
@@ -181,7 +211,7 @@
 
     <div class="main-controls">
         <button class="main-settings-btn" type="button" onclick="openSettingsModal()">⚙️ Schedule Settings</button>
-        <div class="main-cloud-status" id="cloudStatus">Status: Local device storage (offline-ready)</div>
+        <div class="main-cloud-status" id="cloudStatus">Status: Connecting...</div>
         <button class="notification-permission-btn" id="notificationPermissionBtn" type="button" onclick="requestNotificationPermission()">🔔 Enable Alarm Notifications</button>
         <div class="notification-help" id="notificationHelp">Alarms are checked while this calendar page is open. Keep the page open for reminders.</div>
     </div>
@@ -243,9 +273,12 @@
     </div>
 
 <script>
+const SUPABASE_URL = "https://hxhwaasromnagvutifes.supabase.co";
+const SUPABASE_KEY = "sb_publishable_DTHj8qqeHJYnmFd7x3iwDA_TT_On6aE";
 const DEFAULT_START_STR = "2026-10-09";
 const PHASES_KEY = "__schedule_phases__";
 const HISTORY_KEY = "__schedule_history__";
+
 
 let swRegistration = null;
 if ('serviceWorker' in navigator) {
@@ -357,10 +390,15 @@ function normalizeEvents(rawEvents) {
 let schedulePhases=normalizePhases(storedPhases||rawStoredEvents[PHASES_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
 let scheduleHistory=normalizeHistory(storedHistory||rawStoredEvents[HISTORY_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
 let events=normalizeEvents(rawStoredEvents);
-let currentMonth=new Date(),appStarted=false;
+let currentMonth=new Date(),supabaseClient=null,currentUser=null,appStarted=false;
 let selectedDateStr=null,editingIndex=null,isSavingToCloud=false,lastMutationTime=0;
 
-function markLocalMutation(){lastMutationTime=Date.now();persistLocalState();}
+const PENDING_SYNC_KEY = 'medicineAppPendingCloudSync';
+function markLocalMutation(){
+    lastMutationTime=Date.now();
+    try { localStorage.setItem(PENDING_SYNC_KEY, '1'); } catch(e) { console.warn('Could not mark pending sync', e); }
+    persistLocalState();
+}
 function getActivePhaseForDate(dateObj) {
     const target=formatDateStr(dateObj);let active=null;
     for(const p of schedulePhases){if(p.start_date<=target)active=p;else break;}
@@ -450,13 +488,68 @@ function persistLocalState() {
 
 async function loadFromCloud() {
     const status=document.getElementById('cloudStatus');
-    if(status) status.innerText="Status: Local device storage (offline-ready)";
+    if(!status)return;
+    if(!navigator.onLine){status.innerText="Status: Offline — using this device's saved data";return}
+    if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){status.innerText="Status: Local mode — cloud library unavailable";return}
+    if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    if(!currentUser){status.innerText="Status: Sign in online to enable cloud sync";return}
+    // Never replace local edits with cloud data while an offline change is waiting to sync.
+    if(localStorage.getItem(PENDING_SYNC_KEY)==='1'){
+        await saveToCloud();
+        return;
+    }
+    status.innerText="Status: Refreshing from cloud...";
+    try {
+        const {data,error}=await supabaseClient.from('calendar_data').select('*').eq('id',1).single();
+        if(error){console.warn("Supabase load error:",error.message,error.details||'');status.innerText="Status: Offline / Local Mode — local data preserved";return}
+        if(data&&!isSavingToCloud&&Date.now()-lastMutationTime>5000){applyCloudRow(data);status.innerText="Status: Online — synced with cloud ✓"}
+        else if(!data){status.innerText="Status: Online — no cloud record found; local data preserved"}
+        subscribeToRealtime();
+    } catch(e){console.error(e);status.innerText="Status: Offline / Local Mode — local data preserved"}
 }
 async function saveToCloud() {
     persistLocalState();
     const status=document.getElementById('cloudStatus');
-    if(status) status.innerText="Status: Saved on this device";
+    if(!supabaseClient||!currentUser){if(status)status.innerText="Status: Saved on this device — sign in online to sync";return}
+    if(!navigator.onLine){if(status)status.innerText="Status: Offline — changes saved on this device; waiting to sync";return}
+    isSavingToCloud=true;if(status)status.innerText="Status: Syncing changes to cloud...";
+    try {
+        const latest=getLatestPhase(),cloudEvents=buildCloudEventsPayload();
+        const corePayload={id:1,start_date:latest.start_date,med_days:latest.med_days,rest_days:latest.rest_days,events:cloudEvents};
+        let {error}=await supabaseClient.from('calendar_data').upsert(corePayload,{onConflict:'id'});
+        if(error){
+            console.warn("Core upsert failed, trying events update:",error.message);
+            const fallbackRes=await supabaseClient.from('calendar_data').update({events:cloudEvents}).eq('id',1);
+            error=fallbackRes.error;
+        }
+        if(error){console.error("Supabase save failed:",error.message,error.details||'');if(status)status.innerText="Status: Saved locally — cloud sync failed; will retry"}
+        else {
+            localStorage.removeItem(PENDING_SYNC_KEY);
+            if(status)status.innerText="Status: Online — synced with cloud ✓";
+        }
+    } catch(e){console.error("Save exception:",e);if(status)status.innerText="Status: Offline — changes saved locally; will retry"}
+    finally{isSavingToCloud=false}
 }
+function applyCloudRow(row) {
+    if(!row)return;
+    const rawEv=typeof row.events==='string'?(()=>{try{return JSON.parse(row.events)}catch{return {}}})():(row.events||{});
+    schedulePhases=normalizePhases(row.schedule_phases||rawEv[PHASES_KEY],row.med_days||MED_DAYS,row.rest_days||REST_DAYS,row.start_date||startDateStr,row.cycle_order||cycleOrder);
+    const history=normalizeHistory(rawEv[HISTORY_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
+    if(history.length)scheduleHistory=history;
+    events=normalizeEvents(rawEv);persistLocalState();syncInputsToLatestPhase();renderPhasesList();renderCalendar();updateDashboard();
+    if(selectedDateStr&&editingIndex===null)renderModalList();
+}
+function subscribeToRealtime() {
+    if(!supabaseClient||typeof supabaseClient.channel!=='function')return;
+    try {
+        supabaseClient.channel('calendar-data-sync')
+            .on('postgres_changes',{event:'*',schema:'public',table:'calendar_data',filter:'id=eq.1'},payload=>{
+                if(isSavingToCloud||Date.now()-lastMutationTime<5000)return;
+                if(payload&&payload.new){applyCloudRow(payload.new);document.getElementById('cloudStatus').innerText="Status: Synced with Cloud ✅"}
+            }).subscribe();
+    } catch(err){console.warn('Realtime subscription error:',err)}
+}
+
 /* Milestones */
 const MILESTONE_KEY_PREFIX='milestoneFiredOn_';
 const FIRST_MEDICINE_ALARM_TIME='08:00';
@@ -688,10 +781,20 @@ function checkDueAlarms() {
     updateMilestoneBanner();
 }
 
-/* App startup — no account or internet connection required */
+/* Authentication */
+async function initializeAuth() {
+    const errorEl=document.getElementById('loginError');
+    if(!window.supabase){errorEl.textContent='Unable to connect to the login service.';return}
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error){errorEl.textContent='Unable to check your login session.';return}
+    if(data.session){currentUser=data.session.user;await showApp()}
+}
 async function showApp() {
     if(appStarted)return;
     appStarted=true;
+    document.body.classList.add('authenticated');
+    document.getElementById('loginPanel').style.display='none';
     updateDashboard();
     renderCalendar();
     updateNotificationPermissionUI();
@@ -699,6 +802,39 @@ async function showApp() {
     checkDueAlarms();
     window.setInterval(checkDueAlarms,15000);
 }
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const username=document.getElementById('loginUsername').value.trim();
+    const password=document.getElementById('loginPassword').value;
+    const errorEl=document.getElementById('loginError'),button=document.getElementById('loginButton');
+    errorEl.textContent='Signing in...';button.disabled=true;
+    try {
+        const {data,error}=await supabaseClient.auth.signInWithPassword({
+            email:username+'@medicine-app.invalid',
+            password
+        });
+        if(error){errorEl.textContent='Login failed. Check your username and password.';button.disabled=false;return}
+        currentUser=data.user;errorEl.textContent='';await showApp();
+    } catch(err){console.error(err);errorEl.textContent='Unable to sign in. Please try again.';button.disabled=false}
+});
+
+// Automatic reconnect: upload pending offline edits, otherwise refresh the latest cloud copy.
+let reconnectSyncRunning = false;
+async function handleNetworkOnline() {
+    const status=document.getElementById('cloudStatus');
+    if(status)status.innerText="Status: Internet detected — reconnecting...";
+    if(reconnectSyncRunning || !currentUser)return;
+    reconnectSyncRunning=true;
+    try {
+        if(localStorage.getItem(PENDING_SYNC_KEY)==='1') await saveToCloud();
+        else await loadFromCloud();
+    } finally { reconnectSyncRunning=false; }
+}
+window.addEventListener('online', handleNetworkOnline);
+window.addEventListener('offline', () => {
+    const status=document.getElementById('cloudStatus');
+    if(status)status.innerText="Status: Offline — using this device's saved data";
+});
 
 /* Start-up and event listeners */
 syncInputsToLatestPhase();
@@ -733,12 +869,13 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(eventModalEl.style.display==='flex')closeModal();if(settingsModalEl.style.display==='flex')closeSettingsModal()}
 });
 document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'){
+    if(document.visibilityState==='visible'&&document.body.classList.contains('authenticated')){
         updateDashboard();renderCalendar();checkDueAlarms();updateNotificationPermissionUI();
+        if(Date.now()-lastMutationTime>5000)handleNetworkOnline();
     }
 });
 
-showApp();
+initializeAuth();
 </script>
 </body>
 </html>
