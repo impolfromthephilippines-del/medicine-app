@@ -6,10 +6,7 @@
     <title>My Medicine Schedule</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0f172a">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta name="description" content="Personal medicine schedule calendar. Works offline after installation.">
 
     <style>
         :root {
@@ -21,7 +18,7 @@
         }
         * {box-sizing:border-box}
         body {
-            font-family:Inter,sans-serif;color:var(--text-main);display:flex;flex-direction:column;
+            font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text-main);display:flex;flex-direction:column;
             align-items:center;padding:30px 20px;margin:0;min-height:100vh;position:relative;
             background-color:#090d16;
             background-image:radial-gradient(circle at 14% 12%,rgba(59,130,246,.14),transparent 44%),
@@ -30,24 +27,7 @@
             url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.09' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='14'/%3E%3Cpath d='M84 16 C94 20,98 32,92 42 C82 38,78 26,84 16 Z'/%3E%3Cpath d='M26 88 C36 82,46 88,44 100 C34 104,24 98,26 88 Z'/%3E%3Ccircle cx='88' cy='88' r='10'/%3E%3C/g%3E%3C/svg%3E");
             background-attachment:fixed;
         }
-
-        /* Login */
-        #loginPanel {
-            width:100%;max-width:400px;margin:10vh auto;background:#111827;padding:30px;
-            border-radius:18px;border:1px solid var(--border-subtle);text-align:center;color:#f1f5f9;
-        }
-        #loginPanel input {
-            width:100%;padding:14px;margin:8px 0;background:#0f172a;color:white;
-            border:1px solid #475569;border-radius:8px;font:inherit;
-        }
-        #loginPanel button {
-            width:100%;padding:14px;margin-top:12px;background:#3b82f6;color:white;
-            border:0;border-radius:8px;font-weight:bold;cursor:pointer;font:inherit;
-        }
-        #loginError {color:#f87171;font-size:13px;min-height:18px}
-        body:not(.authenticated) > *:not(#loginPanel) {display:none!important}
-
-        .dashboard {
+.dashboard {
             background:rgba(17,24,39,.86);backdrop-filter:blur(12px);padding:30px;border-radius:20px;
             box-shadow:0 12px 28px -6px rgba(0,0,0,.45);margin-bottom:30px;text-align:center;
             width:100%;max-width:800px;border:1px solid var(--border-subtle);
@@ -123,7 +103,7 @@
         .holiday-modal-box {background:rgba(225,29,72,.16);border:1px solid rgba(251,113,133,.35);color:#fda4af}
         .weekend-modal-box {background:rgba(168,85,247,.16);border:1px solid rgba(192,132,252,.35);color:#d8b4fe;padding:8px 12px}
         .modal-input-group {display:flex;gap:10px;margin-bottom:20px}
-        .modal-input-group input {flex:1;min-width:0;padding:14px;font-size:16px;font-family:Inter,sans-serif;border:2px solid #334155;background:#0f172a;color:var(--text-main);border-radius:10px}
+        .modal-input-group input {flex:1;min-width:0;padding:14px;font-size:16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;border:2px solid #334155;background:#0f172a;color:var(--text-main);border-radius:10px}
         .modal-input-group input:focus {border-color:var(--primary);outline:none}
         .modal-buttons {display:flex;gap:10px;margin-bottom:10px}
         .modal-buttons button,.btn-close-modal {padding:14px;font-size:16px;font-weight:600;border-radius:10px;border:none;cursor:pointer;transition:.2s}
@@ -141,14 +121,14 @@
         .save-note-btn {background:rgba(34,197,94,.22);color:#86efac;font-weight:bold}
         .cancel-edit-btn {background:#334155;color:#f1f5f9}
         .delete-note-btn {background:rgba(239,68,68,.22);color:#fca5a5}
-        .edit-note-input {flex:1;padding:8px 10px;font-size:15px;border:2px solid var(--primary);background:#0f172a;color:var(--text-main);border-radius:6px;min-width:0;font-family:Inter,sans-serif}
+        .edit-note-input {flex:1;padding:8px 10px;font-size:15px;border:2px solid var(--primary);background:#0f172a;color:var(--text-main);border-radius:6px;min-width:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 
         .settings-panel {text-align:left}
         .settings-panel h3 {text-align:center}
         .settings-row {display:flex;gap:15px;margin-bottom:15px;flex-wrap:wrap}
         .settings-row>div {flex:1;min-width:130px}
         .settings-row label {display:block;margin-bottom:6px;font-weight:600;font-size:13px;color:var(--text-muted)}
-        .settings-row input,.settings-row select {width:100%;padding:12px;border-radius:8px;border:1px solid #334155;font-size:15px;font-family:Inter,sans-serif;background:#0f172a;color:var(--text-main)}
+        .settings-row input,.settings-row select {width:100%;padding:12px;border-radius:8px;border:1px solid #334155;font-size:15px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f172a;color:var(--text-main)}
         .settings-row input:focus,.settings-row select:focus {border-color:var(--primary);outline:none}
         .cycle-meta {font-size:13px;color:#cbd5e1;margin-bottom:15px;background:#0f172a;padding:12px;border-radius:8px;border:1px solid var(--border-subtle);line-height:1.5}
         .btn-update-schedule {background:var(--primary);color:white;padding:14px;border-radius:10px;font-weight:600;border:none;cursor:pointer;width:100%;font-size:16px}
@@ -183,19 +163,7 @@
     </style>
 </head>
 <body>
-
-    <div id="loginPanel">
-        <h2>My Medicine Schedule</h2>
-        <p style="color:#94a3b8">Please sign in to continue</p>
-        <form id="loginForm">
-            <input id="loginUsername" type="text" placeholder="Username" value="pol02" autocomplete="username" required>
-            <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required>
-            <button id="loginButton" type="submit">Sign In</button>
-        </form>
-        <p id="loginError"></p>
-    </div>
-
-    <div class="dashboard">
+<div class="dashboard">
         <h2>My Medicine Schedule</h2>
         <div id="todayStatus" class="status-box">Calculating...</div>
         <div class="status-sub">Day <span id="cycleDay"></span> of the <span id="totalCycleText"></span>-day cycle</div>
@@ -213,7 +181,7 @@
 
     <div class="main-controls">
         <button class="main-settings-btn" type="button" onclick="openSettingsModal()">⚙️ Schedule Settings</button>
-        <div class="main-cloud-status" id="cloudStatus">Status: Connecting...</div>
+        <div class="main-cloud-status" id="cloudStatus">Status: Local device storage (offline-ready)</div>
         <button class="notification-permission-btn" id="notificationPermissionBtn" type="button" onclick="requestNotificationPermission()">🔔 Enable Alarm Notifications</button>
         <div class="notification-help" id="notificationHelp">Alarms are checked while this calendar page is open. Keep the page open for reminders.</div>
     </div>
@@ -275,8 +243,6 @@
     </div>
 
 <script>
-const SUPABASE_URL = "https://hxhwaasromnagvutifes.supabase.co";
-const SUPABASE_KEY = "sb_publishable_DTHj8qqeHJYnmFd7x3iwDA_TT_On6aE";
 const DEFAULT_START_STR = "2026-10-09";
 const PHASES_KEY = "__schedule_phases__";
 const HISTORY_KEY = "__schedule_history__";
@@ -391,7 +357,7 @@ function normalizeEvents(rawEvents) {
 let schedulePhases=normalizePhases(storedPhases||rawStoredEvents[PHASES_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
 let scheduleHistory=normalizeHistory(storedHistory||rawStoredEvents[HISTORY_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
 let events=normalizeEvents(rawStoredEvents);
-let currentMonth=new Date(),supabaseClient=null,currentUser=null,appStarted=false;
+let currentMonth=new Date(),appStarted=false;
 let selectedDateStr=null,editingIndex=null,isSavingToCloud=false,lastMutationTime=0;
 
 function markLocalMutation(){lastMutationTime=Date.now();persistLocalState();}
@@ -484,61 +450,13 @@ function persistLocalState() {
 
 async function loadFromCloud() {
     const status=document.getElementById('cloudStatus');
-    if(!window.supabase||!SUPABASE_URL||!SUPABASE_KEY){status.innerText="Status: Local Storage Only";return}
-    if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-    if(!currentUser){status.innerText="Status: Local Storage Only";return}
-    try {
-        const {data,error}=await supabaseClient.from('calendar_data').select('*').eq('id',1).single();
-        if(error){console.warn("Supabase load error:",error.message,error.details||'');status.innerText="Status: Offline / Local Mode";return}
-        if(data&&!isSavingToCloud&&Date.now()-lastMutationTime>5000){applyCloudRow(data);status.innerText="Status: Synced with Cloud ✅"}
-        subscribeToRealtime();
-    } catch(e){console.error(e);status.innerText="Status: Offline / Local Mode"}
+    if(status) status.innerText="Status: Local device storage (offline-ready)";
 }
 async function saveToCloud() {
     persistLocalState();
     const status=document.getElementById('cloudStatus');
-    if(!supabaseClient||!currentUser){status.innerText="Status: Saved Locally";return}
-    isSavingToCloud=true;status.innerText="Status: Saving...";
-    try {
-        const latest=getLatestPhase(),cloudEvents=buildCloudEventsPayload();
-        const corePayload={
-            id:1,
-            start_date:latest.start_date,
-            med_days:latest.med_days,
-            rest_days:latest.rest_days,
-            events:cloudEvents
-        };
-        let {error}=await supabaseClient.from('calendar_data').upsert(corePayload,{onConflict:'id'});
-        if(error){
-            console.warn("Core upsert failed, trying events update:",error.message);
-            const fallbackRes=await supabaseClient.from('calendar_data').update({events:cloudEvents}).eq('id',1);
-            error=fallbackRes.error;
-        }
-        if(error){console.error("Supabase save failed:",error.message,error.details||'');status.innerText="Status: Saved Locally (Cloud Error)"}
-        else status.innerText="Status: Synced with Cloud ✅";
-    } catch(e){console.error("Save exception:",e);status.innerText="Status: Saved Locally (Offline)"}
-    finally{setTimeout(()=>{isSavingToCloud=false},1000)}
+    if(status) status.innerText="Status: Saved on this device";
 }
-function applyCloudRow(row) {
-    if(!row)return;
-    const rawEv=typeof row.events==='string'?(()=>{try{return JSON.parse(row.events)}catch{return {}}})():(row.events||{});
-    schedulePhases=normalizePhases(row.schedule_phases||rawEv[PHASES_KEY],row.med_days||MED_DAYS,row.rest_days||REST_DAYS,row.start_date||startDateStr,row.cycle_order||cycleOrder);
-    const history=normalizeHistory(rawEv[HISTORY_KEY],MED_DAYS,REST_DAYS,startDateStr,cycleOrder);
-    if(history.length)scheduleHistory=history;
-    events=normalizeEvents(rawEv);persistLocalState();syncInputsToLatestPhase();renderPhasesList();renderCalendar();updateDashboard();
-    if(selectedDateStr&&editingIndex===null)renderModalList();
-}
-function subscribeToRealtime() {
-    if(!supabaseClient||typeof supabaseClient.channel!=='function')return;
-    try {
-        supabaseClient.channel('calendar-data-sync')
-            .on('postgres_changes',{event:'*',schema:'public',table:'calendar_data',filter:'id=eq.1'},payload=>{
-                if(isSavingToCloud||Date.now()-lastMutationTime<5000)return;
-                if(payload&&payload.new){applyCloudRow(payload.new);document.getElementById('cloudStatus').innerText="Status: Synced with Cloud ✅"}
-            }).subscribe();
-    } catch(err){console.warn('Realtime subscription error:',err)}
-}
-
 /* Milestones */
 const MILESTONE_KEY_PREFIX='milestoneFiredOn_';
 const FIRST_MEDICINE_ALARM_TIME='08:00';
@@ -770,20 +688,10 @@ function checkDueAlarms() {
     updateMilestoneBanner();
 }
 
-/* Authentication */
-async function initializeAuth() {
-    const errorEl=document.getElementById('loginError');
-    if(!window.supabase){errorEl.textContent='Unable to connect to the login service.';return}
-    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-    const {data,error}=await supabaseClient.auth.getSession();
-    if(error){errorEl.textContent='Unable to check your login session.';return}
-    if(data.session){currentUser=data.session.user;await showApp()}
-}
+/* App startup — no account or internet connection required */
 async function showApp() {
     if(appStarted)return;
     appStarted=true;
-    document.body.classList.add('authenticated');
-    document.getElementById('loginPanel').style.display='none';
     updateDashboard();
     renderCalendar();
     updateNotificationPermissionUI();
@@ -791,21 +699,6 @@ async function showApp() {
     checkDueAlarms();
     window.setInterval(checkDueAlarms,15000);
 }
-document.getElementById('loginForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    const username=document.getElementById('loginUsername').value.trim();
-    const password=document.getElementById('loginPassword').value;
-    const errorEl=document.getElementById('loginError'),button=document.getElementById('loginButton');
-    errorEl.textContent='Signing in...';button.disabled=true;
-    try {
-        const {data,error}=await supabaseClient.auth.signInWithPassword({
-            email:username+'@medicine-app.invalid',
-            password
-        });
-        if(error){errorEl.textContent='Login failed. Check your username and password.';button.disabled=false;return}
-        currentUser=data.user;errorEl.textContent='';await showApp();
-    } catch(err){console.error(err);errorEl.textContent='Unable to sign in. Please try again.';button.disabled=false}
-});
 
 /* Start-up and event listeners */
 syncInputsToLatestPhase();
@@ -840,13 +733,12 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(eventModalEl.style.display==='flex')closeModal();if(settingsModalEl.style.display==='flex')closeSettingsModal()}
 });
 document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&document.body.classList.contains('authenticated')){
+    if(document.visibilityState==='visible'){
         updateDashboard();renderCalendar();checkDueAlarms();updateNotificationPermissionUI();
-        if(Date.now()-lastMutationTime>5000)loadFromCloud();
     }
 });
 
-initializeAuth();
+showApp();
 </script>
 </body>
 </html>
